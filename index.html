@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>えいごカード</title>
+<meta name="description" content="自分用の英単語復習カード">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f3f2ed" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161b1a" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="えいごカード">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%233c675e'/%3E%3Crect x='13' y='17' width='38' height='30' rx='5' fill='%23f3f2ed'/%3E%3Cpath d='M21 28h22M21 36h13' stroke='%233c675e' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+:root {
+  --bg: #f3f2ed; --surface: #fffefb; --ink: #26302d; --sub: #5d6864; --line: #d5d8d0;
+  --accent: #3c675e; --on-accent: #ffffff; --soft: #e2ebe6; --warn: #8f4a26; --warn-soft: #f5e6db;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #161b1a; --surface: #212826; --ink: #e5e9e6; --sub: #a3afaa; --line: #3a4541;
+    --accent: #93c2b5; --on-accent: #11201c; --soft: #2a3a35; --warn: #e9ae8b; --warn-soft: #3d2c23;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink); line-height: 1.6;
+  font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation; overflow-wrap: anywhere;
+}
+#app {
+  max-width: 520px; min-height: 100vh; min-height: 100dvh; margin: 0 auto;
+  display: flex; flex-direction: column;
+  padding: calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
+}
+#app.with-nav { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
+h1 { font-size: 1.35rem; margin: 4px 0 12px; }
+h1:focus { outline: none; }
+h2 { font-size: 1.05rem; margin: 0 0 4px; }
+p { margin: 0 0 12px; }
+.sub { color: var(--sub); font-size: .92rem; }
+.warn { color: var(--warn); }
+.push { margin-top: auto; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 16px; }
+
+button { font: inherit; color: inherit; cursor: pointer; }
+.btn {
+  display: block; width: 100%; min-height: 56px; padding: 12px 16px; margin-bottom: 12px;
+  border: 1px solid var(--line); border-radius: 14px; background: var(--surface); font-weight: 600;
+}
+.btn.main { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.btn.big { min-height: 72px; font-size: 1.2rem; }
+.btn.danger { color: var(--warn); border-color: var(--warn); background: transparent; }
+.btn:active { opacity: .75; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.count { text-align: center; margin: auto 0; padding: 24px 0; }
+.count b { font-size: 5rem; line-height: 1.1; font-weight: 700; font-variant-numeric: tabular-nums; }
+.count b + span { font-size: 1.3rem; margin-left: 4px; }
+
+fieldset { border: 0; margin: 0 0 16px; padding: 0; min-width: 0; }
+legend { padding: 0; margin-bottom: 6px; color: var(--sub); font-size: .92rem; }
+.seg { display: flex; gap: 8px; }
+.seg label { flex: 1; position: relative; }
+.seg input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; }
+.seg span {
+  display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 4px; text-align: center;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--surface); font-size: .92rem;
+}
+.seg input:checked + span { background: var(--soft); border-color: var(--accent); font-weight: 700; }
+.seg input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.quiz-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.quiz-top button { border: 0; background: none; min-height: 48px; padding: 0 12px 0 0; color: var(--sub); }
+.card {
+  flex: 1; display: flex; flex-direction: column; justify-content: center; text-align: center;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 24px 18px; margin-bottom: 16px;
+}
+.card .front { font-size: 1.8rem; font-weight: 700; line-height: 1.4; margin: 8px 0; }
+.card .back { border-top: 1px solid var(--line); margin-top: 20px; padding-top: 20px; }
+.card .back .answer { font-size: 1.5rem; font-weight: 700; line-height: 1.4; }
+.card .note { margin: 12px 0 0; text-align: left; white-space: pre-wrap; }
+.pair { display: flex; gap: 12px; }
+.pair .btn { margin-bottom: 0; }
+
+label.field { display: block; margin-bottom: 12px; font-size: .92rem; color: var(--sub); }
+input[type=text], textarea {
+  display: block; width: 100%; margin-top: 4px; padding: 12px; font: inherit; font-size: 16px; color: var(--ink);
+  background: var(--bg); border: 1px solid var(--line); border-radius: 10px;
+}
+textarea { resize: vertical; min-height: 72px; }
+#paste { min-height: clamp(130px, 26vh, 240px); background: var(--surface); }
+.pick { display: flex; align-items: center; gap: 10px; min-height: 48px; font-weight: 600; }
+.pick input { width: 26px; height: 26px; accent-color: var(--accent); flex: none; }
+.state { margin: 0; font-size: .92rem; }
+.panel.skip { background: transparent; }
+.example { background: var(--soft); border-radius: 10px; padding: 10px 12px; font-size: .9rem; }
+.unread { margin: 0; padding-left: 1.2em; font-size: .92rem; }
+
+.rows { list-style: none; margin: 0; padding: 0; }
+.rows button {
+  width: 100%; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+  padding: 12px 14px; margin-bottom: 10px; min-height: 64px;
+}
+.rows b, .rows span { display: block; }
+.rows b { font-size: 1.1rem; }
+
+nav {
+  position: fixed; left: 0; right: 0; bottom: 0; background: var(--surface); border-top: 1px solid var(--line);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+nav div { display: flex; max-width: 520px; margin: 0 auto; }
+nav button { flex: 1 0 auto; min-width: 22%; min-height: 64px; border: 0; background: none; color: var(--sub); font-size: .85rem; padding: 0; white-space: nowrap; }
+nav button[aria-current] { color: var(--accent); font-weight: 700; box-shadow: inset 0 3px var(--accent); }
+
+#toast {
+  position: fixed; left: 16px; right: 16px; top: calc(12px + env(safe-area-inset-top)); max-width: 488px; margin: 0 auto;
+  background: var(--ink); color: var(--bg); border-radius: 12px; padding: 12px 16px; text-align: center; pointer-events: none;
+}
+#toast:empty { display: none; }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<nav id="nav" aria-label="メニュー" hidden><div>
+  <button type="button" data-view="home">ホーム</button>
+  <button type="button" data-view="add">追加</button>
+  <button type="button" data-view="list">一覧</button>
+  <button type="button" data-view="backup">バックアップ</button>
+</div></nav>
+<div id="toast" role="status"></div>
+<noscript>このアプリを使うには、ブラウザの JavaScript をオンにしてください。</noscript>
+
+<script id="core">
+/* ===== 計算だけの部分(画面に触らない。tests/core.test.mjs がここを直接テストする) ===== */
+const Core = (() => {
+  'use strict';
+  const INTERVALS = [1, 3, 7, 14, 30];
+  const SESSION_MAX = 10;
+  const APP_ID = 'eigo-cards';
+
+  /* --- 日付:端末の時刻での「その日」を YYYY-MM-DD の文字で扱う --- */
+  function today(now = new Date()) {
+    const p = n => String(n).padStart(2, '0');
+    return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`;
+  }
+  function addDays(day, n) {
+    const [y, m, d] = day.split('-').map(Number);
+    return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
+  }
+  function isDay(s) {
+    return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) &&
+      !Number.isNaN(Date.parse(s + 'T00:00:00Z')) && addDays(s, 0) === s;
+  }
+
+  /* --- 復習 --- */
+  // stage = 続けて「わかった」を押した回数(最大5)
+  function grade(card, known, day) {
+    const stage = known ? Math.min(card.stage + 1, INTERVALS.length) : 0;
+    const wait = known ? INTERVALS[stage - 1] : 1;
+    return { ...card, stage, due: addDays(day, wait), reps: card.reps + 1 };
+  }
+  function dueCards(cards, day) {
+    return cards.filter(c => c.due <= day).sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0));
+  }
+  function session(cards, day) { return dueCards(cards, day).slice(0, SESSION_MAX); }
+  // 「まぜる」は、同じカードに答えるたびに向きを入れ替える
+  function direction(mode, card) {
+    if (mode === 'en' || mode === 'ja') return mode;
+    return card.reps % 2 === 0 ? 'en' : 'ja';
+  }
+
+  /* --- 重複の判定:大文字小文字、空白、アポストロフィ、文末の記号の違いは同じとみなす --- */
+  function key(en) {
+    return String(en).normalize('NFKC').toLowerCase()
+      .replace(/[‘’ʼ`´]/g, "'").replace(/\s+/g, ' ').trim().replace(/\s*[.!?,。、]+$/, '');
+  }
+  function makeCard(src, day) {
+    return {
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 10),
+      en: src.en.trim(), ja: src.ja.trim(), note: (src.note || '').trim(),
+      stage: 0, due: day, reps: 0,
+    };
+  }
+  function isTaken(cards, en, exceptId) {
+    const k = key(en);
+    return cards.some(c => c.id !== exceptId && key(c.en) === k);
+  }
+  // 確認画面の各行の状態:ok / off / missing / registered / repeated
+  function review(items, cards) {
+    const have = new Set(cards.map(c => key(c.en)));
+    const seen = new Set();
+    return items.map(it => {
+      const k = key(it.en);
+      if (k && have.has(k)) return 'registered';
+      if (!it.use) return 'off';
+      if (!k || !it.ja.trim()) return 'missing';
+      if (seen.has(k)) return 'repeated';
+      seen.add(k);
+      return 'ok';
+    });
+  }
+  function addItems(cards, items, day) {
+    const states = review(items, cards);
+    return cards.concat(items.filter((_, i) => states[i] === 'ok').map(it => makeCard(it, day)));
+  }
+
+  /* --- 貼り付けの読み取り --- */
+  const JAPANESE = /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/u;
+  const COLONS_END = /[\s:：]+$/;
+
+  // 最初の「」の中身を取り出す(入れ子対応)。「A」「B」と並ぶときは「A、B」にまとめる
+  function takeQuoted(text) {
+    const start = text.indexOf('「');
+    if (start < 0) return null;
+    const parts = [];
+    let pos = start;
+    for (;;) {
+      let depth = 0, end = -1;
+      for (let i = pos; i < text.length; i++) {
+        if (text[i] === '「') depth++;
+        else if (text[i] === '」' && --depth === 0) { end = i; break; }
+      }
+      if (end < 0) {
+        if (!parts.length) return null;
+        break;
+      }
+      parts.push(text.slice(pos + 1, end).trim());
+      pos = end + 1;
+      const next = /^\s*[、,・/／]?\s*(?=「)/.exec(text.slice(pos));
+      if (!next) break;
+      pos += next[0].length;
+    }
+    return { before: text.slice(0, start), inner: parts.filter(Boolean).join('、'), after: text.slice(pos) };
+  }
+  const plain = s => s.replace(/\*\*|__/g, '').trim();
+  const cleanNote = s => plain(s).replace(/^(?:[\s。．.、，,:：]|[-–—]\s)+/, '');
+
+  function parseLine(raw) {
+    const line = raw.replace(/[\u200B\uFEFF]/g, '').replace(/｢/g, '「').replace(/｣/g, '」')
+      .replace(/＊/g, '*').replace(/^[\s>＞]+/, '')
+      .replace(/^(?:(?:[-+*・•●]|#{1,6})\s+|[・•●]|\p{Extended_Pictographic}\uFE0F?\s*|\d+[.)．）](?!\d)\s*)+/u, '').trim();
+    const bold = /^(\*\*|__)(.+?)\1(.*)$/.exec(line);
+    if (bold) {
+      const en = bold[2].replace(COLONS_END, '').trim();
+      if (!/[A-Za-z]/.test(en)) return null;
+      const q = takeQuoted(bold[3]);
+      // 「」がない太字の行は、意味を空にして確認画面で入れてもらう
+      if (!q) return { en, ja: '', note: cleanNote(bold[3]) };
+      const extra = cleanNote(q.before.replace(COLONS_END, ''));
+      return { en, ja: plain(q.inner), note: [extra, cleanNote(q.after)].filter(Boolean).join(' ') };
+    }
+    const q = takeQuoted(plain(line));
+    if (!q) return null;
+    const en = q.before.replace(COLONS_END, '').trim();
+    if (!/[A-Za-z]/.test(en) || JAPANESE.test(en)) return null;
+    return { en, ja: q.inner, note: cleanNote(q.after) };
+  }
+  function parse(text) {
+    const items = [], unread = [];
+    for (const raw of String(text).split(/\r\n|\r|\n/)) {
+      if (!raw.replace(/[\s>＞\-*_]/g, '')) continue; // 空行、区切り線
+      const item = parseLine(raw);
+      if (item) items.push(item); else unread.push(raw.trim());
+    }
+    return { items, unread };
+  }
+
+  /* --- 保存データとバックアップ --- */
+  // 1枚ずつ点検する。直せないものは捨て、枚数を skipped に数える
+  function cleanCards(list, day) {
+    const cards = [], keys = new Set(), ids = new Set();
+    let skipped = 0;
+    for (const c of list) {
+      const ok = c && typeof c.en === 'string' && typeof c.ja === 'string' && key(c.en) && c.ja.trim();
+      if (!ok || keys.has(key(c.en))) { skipped++; continue; }
+      const card = makeCard({ en: c.en, ja: c.ja, note: typeof c.note === 'string' ? c.note : '' }, day);
+      if (typeof c.id === 'string' && c.id && !ids.has(c.id)) card.id = c.id;
+      if (Number.isInteger(c.stage)) card.stage = Math.min(Math.max(c.stage, 0), INTERVALS.length);
+      if (Number.isInteger(c.reps) && c.reps > 0) card.reps = c.reps;
+      if (isDay(c.due)) card.due = c.due;
+      keys.add(key(card.en)); ids.add(card.id);
+      cards.push(card);
+    }
+    return { cards, skipped };
+  }
+  function toBackup(cards, now = new Date()) {
+    return JSON.stringify({ app: APP_ID, version: 1, exportedAt: now.toISOString(), cards }, null, 2);
+  }
+  function fromBackup(text, day) {
+    let data;
+    try { data = JSON.parse(String(text).replace(/^\uFEFF/, '')); }
+    catch { throw new Error('JSONとして読めませんでした。ファイルが壊れているか、別のファイルです。'); }
+    if (!data || data.app !== APP_ID || !Array.isArray(data.cards)) {
+      throw new Error('えいごカードのバックアップではないようです。');
+    }
+    if (data.version !== 1) throw new Error('このアプリでは読めない形式のバックアップです。');
+    const result = cleanCards(data.cards, day);
+    if (!result.cards.length) throw new Error('読み込めるカードが1枚もありませんでした。');
+    return result;
+  }
+  // 今あるカードはそのまま残し、ない英語だけ足す
+  function mergeCards(current, incoming) {
+    const have = new Set(current.map(c => key(c.en)));
+    const ids = new Set(current.map(c => c.id));
+    return current.concat(incoming.filter(c => !have.has(key(c.en)))
+      .map(c => (ids.has(c.id) ? { ...c, id: makeCard(c, c.due).id } : c)));
+  }
+
+  const STARTERS = [
+    { en: 'make sense', ja: 'なるほど、筋が通る', note: '相づちの定番。That makes sense.(なるほど、わかりました)' },
+    { en: 'go with', ja: '〜に合う、〜に決める', note: 'I\'ll go with this one.(これにします)のように、選ぶときによく使う' },
+    { en: 'specific', ja: '具体的な、特定の', note: 'Can you be more specific?(もう少し具体的に言ってもらえますか?)' },
+  ];
+  const starterCards = day => STARTERS.map(s => makeCard(s, day));
+
+  return { INTERVALS, SESSION_MAX, today, addDays, isDay, grade, dueCards, session, direction, key, isTaken, review,
+    addItems, parse, cleanCards, toBackup, fromBackup, mergeCards, starterCards };
+})();
+</script>
+
+<script>
+/* ===== 画面 ===== */
+(() => {
+  'use strict';
+  const STORE = 'eigo-cards:data', MODE = 'eigo-cards:mode', BROKEN = 'eigo-cards:broken';
+  const app = document.getElementById('app'), nav = document.getElementById('nav'), toastBox = document.getElementById('toast');
+
+  // 文字は必ず textContent で入れる(貼り付けた内容がHTMLとして動かないように)
+  function h(tag, props, ...kids) {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(props || {})) {
+      if (k === 'class') el.className = v;
+      else if (k in el) el[k] = v;
+      else el.setAttribute(k, v);
+    }
+    el.append(...kids.flat().filter(x => x !== null && x !== undefined && x !== false));
+    return el;
+  }
+  const btn = (label, onclick, cls = '') => h('button', { type: 'button', class: 'btn ' + cls, onclick }, label);
+  const title = text => h('h1', { tabIndex: -1 }, text);
+  let toastTimer;
+  function toast(text) {
+    toastBox.textContent = text;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { toastBox.textContent = ''; }, 3500);
+  }
+
+  /* --- 保存 --- */
+  let cards = [];
+  function load() {
+    let raw;
+    try { raw = localStorage.getItem(STORE); }
+    catch { cards = Core.starterCards(Core.today()); return; }
+    if (raw === null) { save(Core.starterCards(Core.today())); return; }
+    try {
+      const data = JSON.parse(raw);
+      const cleaned = Core.cleanCards(data.cards, Core.today());
+      if (cleaned.skipped) localStorage.setItem(BROKEN, raw);
+      cards = cleaned.cards;
+    } catch {
+      // 壊れたデータは消さずに別の場所へ残す
+      try { localStorage.setItem(BROKEN, raw); } catch { /* 残せなくても続ける */ }
+      cards = [];
+      alert('保存データを読めませんでした。「バックアップ」から復元してください。');
+    }
+  }
+  // 保存できたときだけ中身を入れ替える
+  function save(next) {
+    try { localStorage.setItem(STORE, JSON.stringify({ version: 1, cards: next })); }
+    catch {
+      if (!cards.length) cards = next;
+      alert('保存できませんでした。プライベートブラウズを使っていないか、端末の空き容量が足りているかを確認してください。');
+      return false;
+    }
+    cards = next;
+    return true;
+  }
+  let mode = 'mix';
+  try { mode = localStorage.getItem(MODE) || 'mix'; } catch { /* 既定のまま */ }
+
+  /* --- 画面の切り替え --- */
+  const PARENT = { confirm: 'add', edit: 'list' };
+  const views = {};
+  let view = 'home', arg;
+  function go(name, value) {
+    view = name; arg = value;
+    // 端末の「戻る」でアプリを閉じず、1つ前の画面へ戻れるようにする
+    if (name !== 'home' && !(history.state && history.state.inner)) history.pushState({ inner: true }, '');
+    render();
+    window.scrollTo(0, 0);
+    const head = app.querySelector('h1');
+    if (head) head.focus({ preventScroll: true });
+  }
+  function render() {
+    app.replaceChildren(...views[view](arg).filter(Boolean));
+    const tabs = ['home', 'add', 'list', 'backup'].includes(view);
+    nav.hidden = !tabs;
+    app.classList.toggle('with-nav', tabs);
+    for (const b of nav.querySelectorAll('button')) {
+      if (b.dataset.view === view) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    }
+  }
+  nav.addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(b.dataset.view); });
+  window.addEventListener('popstate', () => { if (view !== 'home') go(PARENT[view] || 'home'); });
+
+  function when(day) {
+    const now = Core.today();
+    if (day <= now) return '今日';
+    if (day === Core.addDays(now, 1)) return '明日';
+    const [y, m, d] = day.split('-').map(Number);
+    return (y === Number(now.slice(0, 4)) ? '' : y + '年') + `${m}月${d}日`;
+  }
+
+  /* --- ホーム --- */
+  views.home = () => {
+    const due = Core.dueCards(cards, Core.today()).length;
+    const next = cards.map(c => c.due).sort()[0];
+    let note;
+    if (!cards.length) note = 'カードがまだありません。「追加」から作れます。';
+    else if (!due) note = `今日の分は終わりです。次は${when(next)}です。`;
+    else if (due > Core.SESSION_MAX) note = `1回${Core.SESSION_MAX}枚ずつ出します。`;
+    else note = '今日復習するカードです。';
+    const option = (value, label) => h('label', null,
+      h('input', { type: 'radio', name: 'mode', value, checked: mode === value, onchange: () => {
+        mode = value;
+        try { localStorage.setItem(MODE, value); } catch { /* 今回だけ有効 */ }
+      } }), h('span', null, label));
+    return [
+      title('えいごカード'),
+      h('div', { class: 'count' }, h('div', { class: 'sub' }, '今日の枚数'),
+        h('div', null, h('b', { id: 'due' }, String(due)), h('span', null, '枚')), h('p', { class: 'sub' }, note)),
+      h('fieldset', null, h('legend', null, '問題の出し方'),
+        h('div', { class: 'seg' }, option('mix', 'まぜる'), option('en', '英語→意味'), option('ja', '意味→英語'))),
+      cards.length ? h('button', { type: 'button', class: 'btn main big', disabled: !due, hidden: !due, onclick: start }, '始める')
+        : btn('カードを追加する', () => go('add'), 'main big'),
+    ];
+  };
+
+  /* --- 出題 --- */
+  let quiz;
+  function start() {
+    const picked = Core.session(cards, Core.today());
+    if (!picked.length) { go('home'); return; }
+    quiz = { ids: picked.map(c => c.id), at: 0, open: false, known: 0, again: 0, tapped: 0 };
+    go('quiz');
+  }
+  views.quiz = () => {
+    const card = cards.find(c => c.id === quiz.ids[quiz.at]);
+    if (!card) return [title('カードが見つかりません'), btn('ホームへ', () => go('home'), 'main')];
+    const fromEn = Core.direction(mode, card) === 'en';
+    const word = (isEn, cls) => h('div', { class: cls, lang: isEn ? 'en' : 'ja' }, isEn ? card.en : card.ja);
+    // 続けて2回触れてしまったとき、次のボタンまで押さないようにする
+    const guard = fn => () => {
+      const now = Date.now();
+      if (now - quiz.tapped < 350) return;
+      quiz.tapped = now;
+      fn();
+    };
+    const answer = known => guard(() => {
+      if (!save(cards.map(c => (c.id === card.id ? Core.grade(c, known, Core.today()) : c)))) return;
+      known ? quiz.known++ : quiz.again++;
+      quiz.at++; quiz.open = false;
+      go(quiz.at < quiz.ids.length ? 'quiz' : 'done');
+    });
+    return [
+      h('div', { class: 'quiz-top' }, h('button', { type: 'button', onclick: () => go('home') }, 'やめる'),
+        h('span', { class: 'sub' }, `${quiz.at + 1} / ${quiz.ids.length}`)),
+      h('div', { class: 'card' },
+        h('h1', { class: 'sub', tabIndex: -1 }, fromEn ? '意味は?' : '英語では?'),
+        word(fromEn, 'front'),
+        quiz.open && h('div', { class: 'back', 'aria-live': 'polite' }, word(!fromEn, 'answer'),
+          card.note && h('p', { class: 'note' }, card.note))),
+      quiz.open
+        ? h('div', { class: 'pair' }, btn('まだ', answer(false), 'big'), btn('わかった', answer(true), 'main big'))
+        : btn('答えを見る', guard(() => { quiz.open = true; render(); }), 'main big'),
+    ];
+  };
+  views.done = () => {
+    const left = Core.dueCards(cards, Core.today()).length;
+    return [
+      h('div', { class: 'count' }, title('おつかれさまでした'),
+        h('p', null, `わかった ${quiz.known}枚 / まだ ${quiz.again}枚`),
+        h('p', { class: 'sub' }, left ? `今日の分は、あと${left}枚あります。` : '今日の分は終わりです。')),
+      left ? btn('続ける', start, 'main big') : null,
+      btn('ホームへ', () => go('home'), left ? 'big' : 'main big'),
+    ];
+  };
+
+  /* --- 追加 --- */
+  let pasted = '', found = { items: [], unread: [] };
+  views.add = () => {
+    const box = h('textarea', { id: 'paste', value: pasted, spellcheck: false, autocapitalize: 'off',
+      placeholder: 'ここに貼り付け', oninput: () => { pasted = box.value; } });
+    return [
+      title('カードを追加'),
+      h('p', { class: 'sub' }, '次の形の文章を貼り付けてください。何行でもまとめて読めます。'),
+      h('p', { class: 'example' }, '**make sense**:「なるほど、筋が通る」。相づちの定番'),
+      h('label', { class: 'field' }, '貼り付ける文章', box),
+      btn('読み取る', () => {
+        found = Core.parse(box.value);
+        if (!found.items.length) { toast('カードを読み取れませんでした。形を確認してください。'); return; }
+        found.items = found.items.map(i => ({ ...i, use: true }));
+        go('confirm');
+      }, 'main big'),
+    ];
+  };
+  const STATE_TEXT = {
+    ok: '追加します', off: '追加しません', missing: '英語と意味を入れてください',
+    registered: '登録済みなので追加しません', repeated: '上のカードと同じ英語なので追加しません',
+  };
+  views.confirm = () => {
+    const refreshers = [];
+    const saveBtn = btn('', () => {
+      const states = Core.review(found.items, cards);
+      const bad = states.indexOf('missing');
+      if (bad >= 0) {
+        toast('英語か意味が空のカードがあります。');
+        app.querySelectorAll('.panel[data-item]')[bad].scrollIntoView({ block: 'center' });
+        return;
+      }
+      const before = cards.length;
+      if (!save(Core.addItems(cards, found.items, Core.today()))) return;
+      pasted = '';
+      toast(`${cards.length - before}枚を追加しました。`);
+      go('home');
+    }, 'main big');
+    function refresh() {
+      const states = Core.review(found.items, cards);
+      refreshers.forEach((f, i) => f(states[i]));
+      const n = states.filter(s => s === 'ok' || s === 'missing').length;
+      saveBtn.textContent = n ? `${n}枚を保存する` : '追加できるカードがありません';
+      saveBtn.disabled = !n;
+      saveBtn.style.opacity = n ? '' : '.5';
+    }
+    const panels = found.items.map((item, i) => {
+      const state = h('p', { class: 'state', role: 'status' });
+      const check = h('input', { type: 'checkbox', checked: item.use, onchange: () => { item.use = check.checked; refresh(); } });
+      const panel = h('section', { class: 'panel', 'data-item': i },
+        h('label', { class: 'pick' }, check, `${i + 1}枚目を追加する`), ...fields(item, refresh), state);
+      refreshers.push(s => {
+        state.textContent = STATE_TEXT[s];
+        state.classList.toggle('warn', s !== 'ok' && s !== 'off');
+        panel.classList.toggle('skip', s !== 'ok' && s !== 'missing');
+        check.disabled = s === 'registered';
+        check.checked = s !== 'registered' && item.use;
+      });
+      return panel;
+    });
+    refresh();
+    return [
+      title('内容の確認'),
+      h('p', { class: 'sub' }, 'まだ保存していません。おかしいところは、ここで直せます。'),
+      ...panels,
+      found.unread.length ? h('section', { class: 'panel' }, h('h2', null, `読み取れなかった行(${found.unread.length}行)`),
+        h('p', { class: 'sub' }, 'この行は追加されません。必要なら、戻って形を直してください。'),
+        h('ul', { class: 'unread' }, found.unread.map(l => h('li', null, l)))) : null,
+      saveBtn,
+      btn('貼り付けに戻る', () => go('add')),
+    ];
+  };
+  function fields(target, onchange = () => {}) {
+    const bind = (el, name) => {
+      el.value = target[name];
+      el.addEventListener('input', () => { target[name] = el.value; onchange(); });
+      return el;
+    };
+    return [
+      h('label', { class: 'field' }, '英語',
+        bind(h('input', { type: 'text', lang: 'en', autocapitalize: 'off', autocomplete: 'off', spellcheck: false }), 'en')),
+      h('label', { class: 'field' }, '意味', bind(h('input', { type: 'text', autocomplete: 'off' }), 'ja')),
+      h('label', { class: 'field' }, '解説(なくてもよい)', bind(h('textarea', { rows: 2 }), 'note')),
+    ];
+  }
+
+  /* --- 一覧と編集 --- */
+  views.list = () => [
+    title(`カードの一覧(${cards.length}枚)`),
+    cards.length ? h('p', { class: 'sub' }, '押すと、編集と削除ができます。') : h('p', null, 'カードがまだありません。'),
+    h('ul', { class: 'rows' }, cards.slice().reverse().map(c => h('li', null,
+      h('button', { type: 'button', onclick: () => go('edit', c.id) },
+        h('b', { lang: 'en' }, c.en), h('span', null, c.ja), h('span', { class: 'sub' }, `次の復習:${when(c.due)}`))))),
+  ];
+  views.edit = id => {
+    const card = cards.find(c => c.id === id);
+    if (!card) return [title('カードが見つかりません'), btn('一覧へ', () => go('list'), 'main')];
+    const draft = { en: card.en, ja: card.ja, note: card.note };
+    return [
+      title('カードの編集'),
+      h('div', { class: 'panel' }, ...fields(draft), h('p', { class: 'state sub' }, `次の復習:${when(card.due)}`)),
+      btn('保存する', () => {
+        const en = draft.en.trim(), ja = draft.ja.trim(), note = draft.note.trim();
+        if (!Core.key(en) || !ja) { toast('英語と意味を入れてください。'); return; }
+        if (Core.isTaken(cards, en, id)) { toast('同じ英語のカードがすでにあります。'); return; }
+        if (!save(cards.map(c => (c.id === id ? { ...c, en, ja, note } : c)))) return;
+        toast('保存しました。');
+        go('list');
+      }, 'main big'),
+      btn('一覧に戻る', () => go('list')),
+      btn('このカードを削除', () => {
+        if (!confirm(`「${card.en}」を削除しますか?元には戻せません。`)) return;
+        if (!save(cards.filter(c => c.id !== id))) return;
+        toast('削除しました。');
+        go('list');
+      }, 'danger'),
+    ];
+  };
+
+  /* --- バックアップ --- */
+  async function exportFile() {
+    const name = `eigo-cards-${Core.today()}.json`;
+    const file = new File([Core.toBackup(cards)], name, { type: 'application/json' });
+    // iPhoneのホーム画面から開いたときはダウンロードが効かないことがあるので、共有を先に試す
+    const touch = matchMedia('(pointer: coarse)').matches;
+    if (touch && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); return; }
+      catch (e) { if (e.name === 'AbortError') return; }
+    }
+    const url = URL.createObjectURL(file);
+    const a = h('a', { href: url, download: name });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    toast('書き出しました。ダウンロードを確認してください。');
+  }
+  views.backup = incoming => {
+    if (incoming) {
+      const finish = (next, text) => { if (save(next)) { toast(text); go('home'); } };
+      const merged = Core.mergeCards(cards, incoming.cards), extra = merged.length - cards.length;
+      return [
+        title('バックアップの読み込み'),
+        h('div', { class: 'panel' },
+          h('p', null, `ファイルのカード:${incoming.cards.length}枚`), h('p', null, `今のカード:${cards.length}枚`),
+          incoming.skipped ? h('p', { class: 'warn' }, `読めない、または重複しているカード${incoming.skipped}枚は除きます。`) : null),
+        h('p', { class: 'sub' }, '「入れ替える」は、今のカードをすべて消して、ファイルの状態に戻します。'),
+        btn('入れ替える', () => {
+          if (confirm(`今のカード${cards.length}枚を消して、ファイルの${incoming.cards.length}枚に入れ替えますか?`)) {
+            finish(incoming.cards, `${incoming.cards.length}枚を復元しました。`);
+          }
+        }, 'main big'),
+        h('p', { class: 'sub' }, '「ない分だけ足す」は、今のカードをそのまま残します。'),
+        btn(`ない分だけ足す(${extra}枚)`, () => finish(merged, `${extra}枚を足しました。`)),
+        btn('やめる', () => go('backup')),
+      ];
+    }
+    const input = h('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: async () => {
+      const file = input.files[0];
+      input.value = '';
+      if (!file) return;
+      try { go('backup', Core.fromBackup(await file.text(), Core.today())); }
+      catch (e) { alert(e.message + '\n今のカードは変わっていません。'); }
+    } });
+    return [
+      title('バックアップ'),
+      h('p', null, 'カードはこのブラウザの中だけにあります。閲覧データの削除や機種変更で消えるので、ときどき書き出してください。'),
+      h('section', { class: 'panel' }, h('h2', null, '書き出し'),
+        h('p', { class: 'sub' }, `カード${cards.length}枚と復習の記録を、JSONファイルに保存します。`),
+        btn('書き出す', exportFile, 'main')),
+      h('section', { class: 'panel' }, h('h2', null, '読み込み'),
+        h('p', { class: 'sub' }, '書き出したファイルから戻します。読み込む前に確認が出ます。'),
+        btn('ファイルを選ぶ', () => input.click()), input),
+    ];
+  };
+
+  /* --- 起動 --- */
+  // 日付が変わったあとに開き直したら、枚数を更新する
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && view === 'home') render(); });
+  // 別のタブで変わったら合わせる(古い内容で上書きしないため)
+  window.addEventListener('storage', e => {
+    if (e.key !== STORE || e.newValue === null) return;
+    load();
+    if (view === 'home' || view === 'list') render();
+  });
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  load();
+  if (history.state) history.replaceState(null, '');
+  render();
+})();
+</script>
+</body>
+</html>
